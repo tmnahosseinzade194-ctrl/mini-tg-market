@@ -655,3 +655,111 @@ label.toggle {
   margin-top: 14px;
   font-size: 14px;
 }
+/* ---------- صفحه‌ی اول: کارت دسته‌ها ---------- */
+#view-market {
+  position: relative;
+  z-index: 1;
+}
+#home-hint {
+  margin: 8px 4px 14px;
+  font-size: 14px;
+  color: var(--soft);
+}
+.cats {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 12px;
+}
+.cat-card {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  min-height: 150px;
+  padding: 16px 14px;
+  border: 0;
+  border-radius: 22px;
+  font-family: inherit;
+  text-align: start;
+  color: var(--ink);
+  background: var(--card);
+  box-shadow: 0 4px 14px rgba(90, 100, 180, 0.15);
+  cursor: pointer;
+}
+.cat-card:active {
+  transform: scale(0.98);
+}
+.cat-card .big {
+  font-size: 40px;
+  line-height: 1.2;
+}
+.cat-card b {
+  font-size: 16px;
+}
+.cat-card small {
+  font-size: 12px;
+  line-height: 1.6;
+  color: var(--soft);
+}
+.cat-card .from {
+  margin-top: auto;
+  font-size: 12px;
+  font-weight: bold;
+  color: var(--accent);
+}
+/* کارت اول (استارز) بزرگ‌تر و رنگی */
+.cat-card:first-child {
+  grid-column: 1 / -1;
+  min-height: 130px;
+  color: white;
+  background: linear-gradient(135deg, var(--accent), var(--accent2));
+}
+.cat-card:first-child small,
+.cat-card:first-child .from {
+  color: rgba(255, 255, 255, 0.92);
+}
+
+/* ---------- صفحه‌ی هر دسته ---------- */
+.back {
+  border: 0;
+  border-radius: 12px;
+  padding: 8px 14px;
+  margin: 8px 0 4px;
+  font-family: inherit;
+  color: var(--ink);
+  background: var(--tab);
+  cursor: pointer;
+}
+#cat-title {
+  margin: 8px 0 2px;
+  font-size: 20px;
+}
+
+/* ---------- سرعت ---------- */
+/* پس‌زمینه‌ی fixed روی body موبایل را کند می‌کند؛ به یک لایه‌ی جدا منتقلش می‌کنیم */
+body {
+  background: var(--bg1);
+}
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  background:
+    radial-gradient(circle at 15% 10%, var(--glow1), transparent 40%),
+    radial-gradient(circle at 85% 30%, var(--glow2), transparent 45%),
+    radial-gradient(circle at 30% 90%, var(--glow3), transparent 50%),
+    linear-gradient(160deg, var(--bg1), var(--bg2) 55%, var(--bg3));
+}
+/* افکت شیشه‌ای (blur) روی کارت‌های زیاد گوشی‌های ضعیف را کند می‌کند */
+.item, .box, .profile-card {
+  backdrop-filter: none;
+}
+.deco {
+  will-change: transform;
+}
+@media (prefers-reduced-motion: reduce) {
+  .deco, .mascot {
+    animation: none;
+  }
+}

@@ -3,10 +3,13 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <!-- امنیت: فقط کدِ همین سایت و اسکریپت رسمی تلگرام اجازه‌ی اجرا دارد -->
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://telegram.org; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; connect-src 'self'">
   <title>Stars Market</title>
-  <!-- اسکریپت رسمی تلگرام (برای مرحله‌ی اتصال بات) -->
-  <script src="https://telegram.org/js/telegram-web-app.js"></script>
-  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="style.css?v=3">
+  <!-- defer: اول صفحه نمایش داده می‌شود، بعد اسکریپت‌ها اجرا می‌شوند -->
+  <script defer src="https://telegram.org/js/telegram-web-app.js"></script>
+  <script defer src="script.js?v=3"></script>
 </head>
 <body>
   <div class="deco d1">⭐</div>
@@ -23,9 +26,19 @@
 
   <!-- صفحه‌ی مارکت -->
   <section id="view-market">
-    <nav id="tabs"></nav>
-    <p id="hint"></p>
-    <main id="list"></main>
+    <!-- صفحه‌ی اول: کارت دسته‌ها -->
+    <div id="home">
+      <p id="home-hint" data-i18n="home_hint"></p>
+      <div class="cats" id="cats"></div>
+    </div>
+
+    <!-- صفحه‌ی هر دسته: لیست محصولات -->
+    <div id="category" class="hidden">
+      <button class="back" id="back" data-i18n="back"></button>
+      <h2 id="cat-title"></h2>
+      <p id="hint"></p>
+      <main id="list"></main>
+    </div>
   </section>
 
   <!-- صفحه‌ی پروفایل -->
@@ -38,7 +51,6 @@
       </div>
     </div>
 
-    <!-- تاریخچه -->
     <details class="box">
       <summary>
         <span class="s-ico">🕘</span>
@@ -47,7 +59,6 @@
       <div class="box-body" id="history-list"></div>
     </details>
 
-    <!-- کارت‌ها -->
     <details class="box">
       <summary>
         <span class="s-ico">💳</span>
@@ -65,7 +76,6 @@
       </div>
     </details>
 
-    <!-- پرداخت ارزی -->
     <details class="box">
       <summary>
         <span class="s-ico">🪙</span>
@@ -79,7 +89,6 @@
       </div>
     </details>
 
-    <!-- معرفی به دوستان -->
     <details class="box">
       <summary>
         <span class="s-ico">🎁</span>
@@ -98,7 +107,6 @@
       </div>
     </details>
 
-    <!-- ظاهر و زبان -->
     <details class="box">
       <summary>
         <span class="s-ico">🎨</span>
@@ -127,14 +135,13 @@
       </div>
     </details>
 
-    <!-- ثبت تغییرات -->
     <div class="save-bar">
       <button class="wide" id="save-settings" data-i18n="save"></button>
       <p id="save-msg"></p>
     </div>
   </section>
 
-  <div id="cart-bar">
+  <div id="cart-bar" class="hidden">
     <div id="cart-info"></div>
     <button id="clear" data-i18n="clear"></button>
     <button id="open-checkout" data-i18n="next"></button>
@@ -163,7 +170,5 @@
       <button id="close" data-i18n="close"></button>
     </div>
   </div>
-
-  <script src="script.js"></script>
 </body>
 </html>

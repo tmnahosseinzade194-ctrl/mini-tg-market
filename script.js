@@ -31,9 +31,28 @@ function enDigits(s) {
 
 // ===== تلگرام =====
 const tg = window.Telegram && window.Telegram.WebApp;
-const tgUser = tg && tg.initDataUnsafe && tg.initDataUnsafe.user;
 
-// بعد از ساخت مینی‌اپ با BotFather، این آدرس رو عوض کن
+// کاربر را از دو راه می‌خوانیم: اسکریپت رسمی، یا مستقیم از آدرس صفحه
+function readTelegramUser() {
+  const sdkUser = tg && tg.initDataUnsafe && tg.initDataUnsafe.user;
+  if (sdkUser) return sdkUser;
+  try {
+    const params = new URLSearchParams(location.hash.slice(1));
+    const data = params.get("tgWebAppData");
+    if (data) {
+      const user = new URLSearchParams(data).get("user");
+      if (user) return JSON.parse(user);
+    }
+  } catch (e) {}
+  return null;
+}
+const tgUser = readTelegramUser();
+
+// خط عیب‌یابی: وقتی کاربر شناخته نشد، دلیلش را نشان می‌دهد
+const hasLaunchData = !!((tg && tg.initData) || location.hash.includes("tgWebAppData"));
+const diag = `SDK ${tg ? "✓" : "✗"} · data ${hasLaunchData ? "✓" : "✗"}`;
+
+// لینک مینی‌اپ خودت را اینجا بنویس (همونی که BotFather داد)
 const BOT_LINK = "https://t.me/BaamzyMiniMarketbot/Mini_market";
 const refLink = BOT_LINK + "?startapp=ref_" + (tgUser ? tgUser.id : "demo");
 const referral = { people: 0, orders: 0, rewards: 0 };   // بعدا از سرور می‌آید
@@ -44,7 +63,7 @@ const defaultSettings = {
   lang: "fa", mode: "auto", currency: "USDT",
 };
 const settings = { ...defaultSettings, ...store.get("settings", {}) };
-if (settings.theme === "night") {            // تنظیمات قدیمی را به مدل جدید تبدیل کن
+if (settings.theme === "night") {
   settings.theme = "mist";
   settings.mode = "dark";
 }
@@ -61,7 +80,7 @@ const themes = [
 const mascots = ["🐳", "🧸", "⭐", "🐱", "🦄"];
 
 // ===== ارزها =====
-// rate: قیمت هر واحد به تومان. این‌ها نرخ نمونه‌اند؛ بعدا از سرور/API می‌گیریم
+// rate: قیمت هر واحد به تومان. نرخ نمونه؛ بعدا از سرور/API می‌گیریم
 const currencies = [
   { id: "USDT", rate: 100000, decimals: 2 },
   { id: "TON",  rate: 300000, decimals: 3 },
@@ -78,6 +97,8 @@ const dict = {
   fa: {
     title: "بازار استارز و گیفت",
     tagline: "همه‌چیز برای اکانت تلگرامت، یک‌جا",
+    home_hint: "چی لازم داری؟ یکی از دسته‌ها رو انتخاب کن.",
+    from: "از", back: "→ بازگشت",
     hello: "سلام",
     guest: "مهمان",
     id_label: "آیدی تلگرام",
@@ -125,6 +146,8 @@ const dict = {
   en: {
     title: "Stars & Gifts Market",
     tagline: "Everything for your Telegram account, in one place",
+    home_hint: "What do you need? Pick a category.",
+    from: "From", back: "← Back",
     hello: "Hi",
     guest: "Guest",
     id_label: "Telegram ID",
@@ -214,14 +237,13 @@ const products = [
 
 // ===== وضعیت برنامه =====
 const cart = {};                          // مثلا { s50: 2, g1: 1 }
-let currentCat = "stars";
+let currentCat = null;                    // null یعنی صفحه‌ی اول (کارت دسته‌ها)
 let currentView = "market";
 let payMethod = "card";                   // card یا crypto
 const orders = store.get("orders", []);
 const cards = store.get("cards", []);
 
 // ===== المان‌های صفحه =====
-const tabs = $("tabs");
 const hint = $("hint");
 const list = $("list");
 const cartInfo = $("cart-info");
@@ -267,24 +289,34 @@ function applyLook() {
   $("profile-name").textContent = settings.name || t("guest");
   $("profile-id").textContent = tgUser
     ? `${t("id_label")}: ${tgUser.id}`
-    : t("no_id");
+    : `${t("no_id")} (${diag})`;
   document.body.classList.toggle("no-deco", !settings.deco);
 }
 
-// ===== مارکت =====
-function renderTabs() {
-  tabs.innerHTML = categories.map(c =>
-    `<button class="tab ${c.id === currentCat ? "active" : ""}" data-cat="${c.id}">${c.emoji} ${t("cat_" + c.id)}</button>`
-  ).join("");
+// ===== مارکت: صفحه‌ی اول =====
+function renderHome() {
+  $("cats").innerHTML = categories.map(c => {
+    const prices = products.filter(p => p.cat === c.id).map(p => p.price);
+    return `
+      <button class="cat-card" data-cat="${c.id}">
+        <span class="big">${c.emoji}</span>
+        <b>${t("cat_" + c.id)}</b>
+        <small>${t("hint_" + c.id)}</small>
+        <span class="from">${t("from")} ${formatPrice(Math.min(...prices))}</span>
+      </button>`;
+  }).join("");
 }
 
+// ===== مارکت: لیست محصولات یک دسته =====
 function render() {
-  hint.textContent = t("hint_" + currentCat);
-  list.innerHTML = "";
-  for (const p of products) {
-    if (p.cat !== currentCat) continue;
+  if (!currentCat) return;
+  const c = categories.find(x => x.id === currentCat);
+  $("cat-title").textContent = c.emoji + " " + t("cat_" + c.id);
+  hint.textContent = t("hint_" + c.id);
+  // یک‌بار ساختن و یک‌بار گذاشتن: سریع‌تر از += توی حلقه
+  list.innerHTML = products.filter(p => p.cat === c.id).map(p => {
     const qty = cart[p.id] || 0;
-    list.innerHTML += `
+    return `
       <div class="item">
         <div class="ico">${p.ico}</div>
         <div class="info">
@@ -296,9 +328,41 @@ function render() {
           ${t("add")}${qty ? " (" + num(qty) + ")" : ""}
         </button>
       </div>`;
-  }
+  }).join("");
 }
 
+function openCategory(id) {
+  currentCat = id;
+  $("home").classList.add("hidden");
+  $("category").classList.remove("hidden");
+  render();
+  syncBackButton();
+  window.scrollTo(0, 0);
+}
+
+function goHome() {
+  currentCat = null;
+  $("category").classList.add("hidden");
+  $("home").classList.remove("hidden");
+  syncBackButton();
+  window.scrollTo(0, 0);
+}
+
+// دکمه‌ی «بازگشت» خود تلگرام (بالای صفحه)
+function syncBackButton() {
+  if (!tg || !tg.BackButton) return;
+  try {
+    if (currentView === "profile" || currentCat) tg.BackButton.show();
+    else tg.BackButton.hide();
+  } catch (e) {}
+}
+
+function onBack() {
+  if (currentView === "profile") showView("market");
+  else if (currentCat) goHome();
+}
+
+// ===== سبد =====
 function cartTotals() {
   let count = 0;
   let total = 0;
@@ -310,11 +374,17 @@ function cartTotals() {
   return { count, total };
 }
 
+// نوار سبد فقط توی مارکت و فقط وقتی سبد خالی نیست دیده می‌شود
+function syncCartBar() {
+  $("cart-bar").classList.toggle("hidden", currentView !== "market" || cartTotals().count === 0);
+}
+
 function updateBar() {
   const { count, total } = cartTotals();
   cartInfo.textContent = count
     ? `${num(count)} ${t("items")} · ${t("sum")}: ${formatPrice(total)}`
     : t("cart_empty");
+  syncCartBar();
 }
 
 // ===== سفارش =====
@@ -378,7 +448,7 @@ function submitOrder() {
     currency: payMethod === "crypto" ? settings.currency : "IRT",
     items: Object.keys(cart).map(id => ({ id, qty: cart[id] })),
   };
-  orders.unshift(order);                 // unshift: اضافه کردن به ابتدای لیست
+  orders.unshift(order);
   store.set("orders", orders);
   console.log("order:", order);
 
@@ -387,6 +457,7 @@ function submitOrder() {
   usernameInput.value = "";
   closeCheckout();
   renderAll();
+  goHome();
 }
 
 // ===== پروفایل: تاریخچه =====
@@ -501,11 +572,12 @@ function showView(view) {
   currentView = view;
   $("view-market").classList.toggle("hidden", view !== "market");
   $("view-profile").classList.toggle("hidden", view !== "profile");
-  $("cart-bar").classList.toggle("hidden", view !== "market");
+  syncCartBar();
   document.querySelectorAll("#bottom-nav button").forEach(b => {
     b.classList.toggle("active", b.dataset.view === view);
   });
   if (view === "profile") resetDraft();      // تغییرات ثبت‌نشده دور ریخته می‌شود
+  syncBackButton();
   window.scrollTo(0, 0);
 }
 
@@ -514,7 +586,7 @@ function renderAll() {
   translatePage();
   applyMode();
   applyLook();
-  renderTabs();
+  renderHome();
   render();
   updateBar();
   renderHistory();
@@ -527,16 +599,18 @@ function renderAll() {
 // ===== رویدادها =====
 $("bottom-nav").addEventListener("click", function (e) {
   const b = e.target.closest("[data-view]");
-  if (b) showView(b.dataset.view);
+  if (!b) return;
+  // زدن «مارکت» وقتی توی مارکتی، به صفحه‌ی اول برمی‌گرداند
+  if (b.dataset.view === "market" && currentView === "market") goHome();
+  showView(b.dataset.view);
 });
 
-tabs.addEventListener("click", function (e) {
+$("cats").addEventListener("click", function (e) {
   const b = e.target.closest("[data-cat]");
-  if (!b) return;
-  currentCat = b.dataset.cat;
-  renderTabs();
-  render();
+  if (b) openCategory(b.dataset.cat);
 });
+
+$("back").addEventListener("click", goHome);
 
 list.addEventListener("click", function (e) {
   const b = e.target.closest("[data-id]");
@@ -586,7 +660,7 @@ decoToggle.addEventListener("change", function () {
   updateSaveState();
 });
 
-// دکمه‌ی «ثبت تغییرات»: پیش‌نویس را روی تنظیمات اصلی کپی و ذخیره می‌کند
+// دکمه‌ی «ثبت تغییرات»
 $("save-settings").addEventListener("click", function () {
   Object.assign(settings, draft);
   store.set("settings", settings);
@@ -614,7 +688,7 @@ $("add-card").addEventListener("click", function () {
 cardsList.addEventListener("click", function (e) {
   const b = e.target.closest("[data-del]");
   if (!b) return;
-  cards.splice(Number(b.dataset.del), 1);   // splice: حذف از لیست
+  cards.splice(Number(b.dataset.del), 1);
   store.set("cards", cards);
   renderCards();
 });
@@ -630,12 +704,15 @@ $("copy-ref").addEventListener("click", async function () {
   setTimeout(() => { this.textContent = t("copy"); }, 1500);
 });
 
-// اگه حالت «خودکار» باشه و تم سیستم عوض بشه
 window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change", applyMode);
 
 // ===== شروع =====
 if (tg) {
-  try { tg.ready(); tg.expand(); } catch (e) {}
+  try {
+    tg.ready();
+    tg.expand();
+    tg.BackButton.onClick(onBack);
+  } catch (e) {}
 }
 renderAll();
 showView("market");
