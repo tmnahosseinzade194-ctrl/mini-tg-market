@@ -34,7 +34,7 @@ const tg = window.Telegram && window.Telegram.WebApp;
 const tgUser = tg && tg.initDataUnsafe && tg.initDataUnsafe.user;
 
 // بعد از ساخت مینی‌اپ با BotFather، این آدرس رو عوض کن
-const BOT_LINK = "https://t.me/YOUR_BOT/YOUR_APP";
+const BOT_LINK = "https://t.me/BaamzyMiniMarketbot/Mini_market";
 const refLink = BOT_LINK + "?startapp=ref_" + (tgUser ? tgUser.id : "demo");
 const referral = { people: 0, orders: 0, rewards: 0 };   // بعدا از سرور می‌آید
 
