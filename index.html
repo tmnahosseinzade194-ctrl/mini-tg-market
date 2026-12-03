@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Stars Market</title>
+  <!-- اسکریپت رسمی تلگرام (برای مرحله‌ی اتصال بات) -->
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div class="deco d1">⭐</div>
+  <div class="deco d2">🐳</div>
+  <div class="deco d3">🧸</div>
+  <div class="deco d4">✨</div>
+  <div class="deco d5">☁️</div>
+
+  <header>
+    <div class="mascot" id="mascot">🐳</div>
+    <h1 data-i18n="title"></h1>
+    <p id="greeting"></p>
+  </header>
+
+  <!-- صفحه‌ی مارکت -->
+  <section id="view-market">
+    <nav id="tabs"></nav>
+    <p id="hint"></p>
+    <main id="list"></main>
+  </section>
+
+  <!-- صفحه‌ی پروفایل -->
+  <section id="view-profile" class="hidden">
+    <div class="profile-card">
+      <div class="avatar" id="avatar">🐳</div>
+      <div>
+        <b id="profile-name"></b>
+        <small id="profile-id"></small>
+      </div>
+    </div>
+
+    <!-- تاریخچه -->
+    <details class="box">
+      <summary>
+        <span class="s-ico">🕘</span>
+        <span class="s-text"><b data-i18n="history"></b><small data-i18n="history_sub"></small></span>
+      </summary>
+      <div class="box-body" id="history-list"></div>
+    </details>
+
+    <!-- کارت‌ها -->
+    <details class="box">
+      <summary>
+        <span class="s-ico">💳</span>
+        <span class="s-text"><b data-i18n="cards"></b><small data-i18n="cards_sub"></small></span>
+      </summary>
+      <div class="box-body">
+        <div id="cards-list"></div>
+        <div class="form-row">
+          <input class="field" id="card-bank" dir="auto" data-i18n-ph="card_bank">
+          <input class="field" id="card-last4" dir="ltr" maxlength="4" inputmode="numeric" data-i18n-ph="card_last4">
+        </div>
+        <p class="err" id="card-error"></p>
+        <button class="wide" id="add-card" data-i18n="card_add"></button>
+        <p class="note" data-i18n="card_note"></p>
+      </div>
+    </details>
+
+    <!-- پرداخت ارزی -->
+    <details class="box">
+      <summary>
+        <span class="s-ico">🪙</span>
+        <span class="s-text"><b data-i18n="crypto"></b><small data-i18n="crypto_sub"></small></span>
+      </summary>
+      <div class="box-body">
+        <p class="lbl" data-i18n="crypto_pick"></p>
+        <div class="choices" id="currency-choices"></div>
+        <div class="rates" id="rates-list"></div>
+        <p class="note" data-i18n="crypto_note"></p>
+      </div>
+    </details>
+
+    <!-- معرفی به دوستان -->
+    <details class="box">
+      <summary>
+        <span class="s-ico">🎁</span>
+        <span class="s-text"><b data-i18n="invite"></b><small data-i18n="invite_sub"></small></span>
+      </summary>
+      <div class="box-body">
+        <div class="ref-link">
+          <code id="ref-link"></code>
+          <button id="copy-ref" data-i18n="copy"></button>
+        </div>
+        <div class="stats">
+          <div><b id="stat-people"></b><small data-i18n="people"></small></div>
+          <div><b id="stat-orders"></b><small data-i18n="orders_count"></small></div>
+          <div><b id="stat-rewards"></b><small data-i18n="rewards"></small></div>
+        </div>
+      </div>
+    </details>
+
+    <!-- ظاهر و زبان -->
+    <details class="box">
+      <summary>
+        <span class="s-ico">🎨</span>
+        <span class="s-text"><b data-i18n="appearance"></b><small data-i18n="appearance_sub"></small></span>
+      </summary>
+      <div class="box-body">
+        <p class="lbl" data-i18n="language"></p>
+        <div class="choices" id="lang-choices"></div>
+
+        <p class="lbl" data-i18n="mode"></p>
+        <div class="choices" id="mode-choices"></div>
+
+        <p class="lbl" data-i18n="theme"></p>
+        <div class="choices" id="theme-choices"></div>
+
+        <p class="lbl" data-i18n="mascot"></p>
+        <div class="choices" id="mascot-choices"></div>
+
+        <p class="lbl" data-i18n="your_name"></p>
+        <input class="field" id="name-field" dir="auto" data-i18n-ph="name_ph" autocomplete="off">
+
+        <label class="toggle">
+          <input type="checkbox" id="deco-toggle">
+          <span data-i18n="deco"></span>
+        </label>
+      </div>
+    </details>
+
+    <!-- ثبت تغییرات -->
+    <div class="save-bar">
+      <button class="wide" id="save-settings" data-i18n="save"></button>
+      <p id="save-msg"></p>
+    </div>
+  </section>
+
+  <div id="cart-bar">
+    <div id="cart-info"></div>
+    <button id="clear" data-i18n="clear"></button>
+    <button id="open-checkout" data-i18n="next"></button>
+  </div>
+
+  <div id="bottom-nav">
+    <button data-view="market"><span>🛍️</span><small data-i18n="nav_market"></small></button>
+    <button data-view="profile"><span>👤</span><small data-i18n="nav_profile"></small></button>
+  </div>
+
+  <!-- پنجره‌ی تکمیل سفارش -->
+  <div id="checkout" class="hidden">
+    <div class="panel">
+      <h2 data-i18n="checkout"></h2>
+      <div id="summary"></div>
+
+      <label data-i18n="pay_method"></label>
+      <div class="choices" id="pay-methods"></div>
+      <div class="row hidden" id="crypto-line"></div>
+
+      <label for="username" data-i18n="recipient"></label>
+      <input id="username" placeholder="@username" autocomplete="off">
+      <p id="error"></p>
+
+      <button id="pay" data-i18n="submit"></button>
+      <button id="close" data-i18n="close"></button>
+    </div>
+  </div>
+
+  <script src="script.js"></script>
+</body>
+</html>

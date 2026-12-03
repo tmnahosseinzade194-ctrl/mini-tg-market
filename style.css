@@ -1,0 +1,657 @@
+* {
+  box-sizing: border-box;
+}
+
+/* ---------- تم‌ها: رنگ‌ها رو اینجا تعریف می‌کنیم ---------- */
+:root {
+  --bg1: #cfe3ff;
+  --bg2: #d9d2ff;
+  --bg3: #b9d3f5;
+  --glow1: rgba(255, 255, 255, 0.7);
+  --glow2: rgba(190, 160, 255, 0.6);
+  --glow3: rgba(150, 200, 255, 0.7);
+  --accent: #5b8def;
+  --accent2: #9b6bff;
+  --ink: #1d2a5b;
+  --soft: #5a67a6;
+  --card: rgba(255, 255, 255, 0.72);
+  --tab: rgba(255, 255, 255, 0.6);
+  --bar: #1d2a5b;
+  --icon1: #dfeaff;
+  --icon2: #eadfff;
+}
+
+[data-theme="pink"] {
+  --bg1: #ffe0ee;
+  --bg2: #f3d6ff;
+  --bg3: #ffd3d3;
+  --glow1: rgba(255, 255, 255, 0.7);
+  --glow2: rgba(255, 170, 210, 0.6);
+  --glow3: rgba(220, 180, 255, 0.6);
+  --accent: #ff7fb0;
+  --accent2: #c07bff;
+  --soft: #a05a86;
+  --bar: #5b2a52;
+  --icon1: #ffe3f0;
+  --icon2: #f1e0ff;
+}
+
+[data-theme="mint"] {
+  --bg1: #d3f5ea;
+  --bg2: #d2e8ff;
+  --bg3: #cdeedd;
+  --glow1: rgba(255, 255, 255, 0.7);
+  --glow2: rgba(150, 230, 200, 0.6);
+  --glow3: rgba(150, 200, 255, 0.5);
+  --accent: #36b38f;
+  --accent2: #4a9bea;
+  --soft: #4a7a70;
+  --bar: #1c4a44;
+  --icon1: #d9f7ec;
+  --icon2: #d9ebff;
+}
+
+[data-mode="dark"] {
+  --bg1: #141b3a;
+  --bg2: #2a1f55;
+  --bg3: #101a38;
+  --glow1: rgba(120, 140, 255, 0.25);
+  --glow2: rgba(160, 100, 255, 0.3);
+  --glow3: rgba(80, 140, 255, 0.25);
+  --ink: #e8ecff;
+  --soft: #a9b4e8;
+  --card: rgba(30, 38, 80, 0.75);
+  --tab: rgba(255, 255, 255, 0.12);
+  --bar: #0b1026;
+  --icon1: #2a3470;
+  --icon2: #3a2f7a;
+}
+
+body {
+  margin: 0;
+  padding: 16px 16px 110px;
+  font-family: Tahoma, sans-serif;
+  color: var(--ink);
+  min-height: 100vh;
+  background:
+    radial-gradient(circle at 15% 10%, var(--glow1), transparent 40%),
+    radial-gradient(circle at 85% 30%, var(--glow2), transparent 45%),
+    radial-gradient(circle at 30% 90%, var(--glow3), transparent 50%),
+    linear-gradient(160deg, var(--bg1), var(--bg2) 55%, var(--bg3));
+  background-attachment: fixed;
+}
+
+/* ---------- المان‌های بامزه ---------- */
+.deco {
+  position: fixed;
+  pointer-events: none;
+  opacity: 0.55;
+  z-index: 0;
+  animation: float 6s ease-in-out infinite;
+}
+.d1 { top: 12%; left: 8%;  font-size: 34px; }
+.d2 { top: 30%; right: 6%; font-size: 46px; animation-delay: 1s; }
+.d3 { top: 62%; left: 5%;  font-size: 42px; animation-delay: 2s; }
+.d4 { top: 78%; right: 12%; font-size: 30px; animation-delay: 3s; }
+.d5 { top: 8%;  right: 30%; font-size: 40px; animation-delay: 1.5s; }
+
+.no-deco .deco {
+  display: none;
+}
+
+@keyframes float {
+  0%, 100% { transform: translateY(0); }
+  50%      { transform: translateY(-14px); }
+}
+
+header, nav, #hint, main, #cart-bar {
+  position: relative;
+  z-index: 1;
+}
+
+/* ---------- سربرگ ---------- */
+header {
+  text-align: center;
+  padding: 10px 0 4px;
+}
+.mascot {
+  font-size: 56px;
+  animation: float 4s ease-in-out infinite;
+}
+h1 {
+  margin: 0;
+  font-size: 24px;
+}
+header p {
+  margin: 4px 0 0;
+  font-size: 13px;
+  color: var(--soft);
+  min-height: 20px;
+}
+
+#open-settings {
+  position: absolute;
+  top: 8px;
+  left: 0;
+  width: 42px;
+  height: 42px;
+  border: 0;
+  border-radius: 14px;
+  font-size: 20px;
+  background: var(--tab);
+  cursor: pointer;
+}
+
+/* ---------- تب‌ها ---------- */
+nav {
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  padding: 12px 0;
+}
+.tab {
+  flex: none;
+  white-space: nowrap;
+  border: 0;
+  border-radius: 999px;
+  padding: 9px 16px;
+  font-family: inherit;
+  font-size: 14px;
+  background: var(--tab);
+  color: var(--ink);
+  cursor: pointer;
+}
+.tab.active {
+  background: linear-gradient(135deg, var(--accent), var(--accent2));
+  color: white;
+}
+
+#hint {
+  font-size: 13px;
+  color: var(--soft);
+  margin: 0 4px 12px;
+}
+
+/* ---------- کارت محصول ---------- */
+.item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px;
+  margin-bottom: 10px;
+  border-radius: 18px;
+  background: var(--card);
+  backdrop-filter: blur(8px);
+  box-shadow: 0 4px 14px rgba(90, 100, 180, 0.15);
+}
+.ico {
+  width: 52px;
+  height: 52px;
+  border-radius: 16px;
+  display: grid;
+  place-items: center;
+  font-size: 28px;
+  background: linear-gradient(135deg, var(--icon1), var(--icon2));
+  flex: none;
+}
+.info {
+  flex: 1;
+}
+.info b {
+  display: block;
+  font-size: 15px;
+}
+.info small {
+  color: var(--soft);
+}
+.price {
+  font-size: 13px;
+  font-weight: bold;
+  margin-top: 2px;
+}
+
+button.add {
+  border: 0;
+  border-radius: 12px;
+  padding: 9px 14px;
+  font-family: inherit;
+  background: var(--accent);
+  color: white;
+  cursor: pointer;
+}
+
+/* ---------- نوار سبد ---------- */
+#cart-bar {
+  position: fixed;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 12px 16px;
+  background: var(--bar);
+  color: white;
+}
+#cart-info {
+  font-size: 14px;
+  flex: 1;
+}
+#clear {
+  border: 1px solid rgba(255, 255, 255, 0.5);
+  background: transparent;
+  color: white;
+  border-radius: 10px;
+  padding: 7px 12px;
+  font-family: inherit;
+  cursor: pointer;
+}
+#open-checkout {
+  border: 0;
+  border-radius: 10px;
+  padding: 8px 16px;
+  font-family: inherit;
+  font-weight: bold;
+  background: linear-gradient(135deg, var(--accent), var(--accent2));
+  color: white;
+  cursor: pointer;
+}
+
+/* ---------- پنجره‌های پایین‌آمده (تنظیمات و سفارش) ---------- */
+.hidden {
+  display: none !important;
+}
+
+#checkout, #settings {
+  position: fixed;
+  inset: 0;
+  z-index: 10;
+  display: flex;
+  align-items: flex-end;
+  background: rgba(20, 30, 70, 0.5);
+}
+
+.panel {
+  width: 100%;
+  max-height: 85%;
+  overflow: auto;
+  padding: 18px 16px 24px;
+  border-radius: 22px 22px 0 0;
+  background: white;
+  color: #1d2a5b;
+}
+.panel h2 {
+  margin: 0 0 10px;
+}
+.panel label {
+  display: block;
+  margin: 14px 0 6px;
+  font-size: 13px;
+  color: #5a67a6;
+}
+.panel input {
+  width: 100%;
+  padding: 11px 12px;
+  border: 1px solid #cfd6ee;
+  border-radius: 12px;
+  font-size: 15px;
+  direction: ltr;
+  text-align: left;
+}
+#name-input {
+  direction: rtl;
+  text-align: right;
+}
+.panel input[type="checkbox"] {
+  width: auto;
+}
+.panel label.check {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 14px;
+  color: #1d2a5b;
+}
+
+/* ---------- انتخاب‌های تنظیمات ---------- */
+.choices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.choice {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  border: 2px solid transparent;
+  background: #eef1fb;
+  color: #1d2a5b;
+  border-radius: 12px;
+  padding: 8px 12px;
+  font-family: inherit;
+  font-size: 15px;
+  cursor: pointer;
+}
+.choice.selected {
+  border-color: var(--accent);
+  background: white;
+}
+.dot {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+}
+
+/* ---------- خلاصه‌ی سفارش ---------- */
+.row {
+  display: flex;
+  justify-content: space-between;
+  padding: 6px 0;
+  border-bottom: 1px dashed #dde3f3;
+  font-size: 14px;
+}
+.row.total {
+  border: 0;
+  padding-top: 12px;
+  font-size: 16px;
+}
+
+#error {
+  min-height: 20px;
+  margin: 6px 0;
+  font-size: 12px;
+  color: #d6453d;
+}
+
+#pay, #close-settings {
+  width: 100%;
+  margin-top: 14px;
+  border: 0;
+  border-radius: 14px;
+  padding: 13px;
+  font-family: inherit;
+  font-size: 15px;
+  font-weight: bold;
+  background: var(--accent);
+  color: white;
+  cursor: pointer;
+}
+#close {
+  width: 100%;
+  margin-top: 8px;
+  border: 0;
+  background: none;
+  font-family: inherit;
+  color: #6b78b4;
+  cursor: pointer;
+}
+/* ---------- ناوبری پایین ---------- */
+body {
+  padding-bottom: 150px;
+}
+
+#bottom-nav {
+  position: fixed;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  z-index: 6;
+  height: 64px;
+  display: flex;
+  background: var(--card);
+  backdrop-filter: blur(12px);
+  border-top: 1px solid rgba(120, 130, 180, 0.25);
+}
+#bottom-nav button {
+  flex: 1;
+  border: 0;
+  background: none;
+  font-family: inherit;
+  color: var(--soft);
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  line-height: 1.2;
+}
+#bottom-nav span {
+  font-size: 22px;
+}
+#bottom-nav small {
+  font-size: 12px;
+}
+#bottom-nav button.active {
+  color: var(--accent);
+  font-weight: bold;
+}
+
+#cart-bar {
+  bottom: 64px;
+}
+
+/* ---------- پروفایل ---------- */
+#view-profile {
+  position: relative;
+  z-index: 1;
+}
+.profile-card {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 16px;
+  margin: 12px 0;
+  border-radius: 20px;
+  background: var(--card);
+  backdrop-filter: blur(8px);
+}
+.avatar {
+  width: 64px;
+  height: 64px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  font-size: 34px;
+  border: 2px solid var(--accent);
+  background: linear-gradient(135deg, var(--icon1), var(--icon2));
+}
+.profile-card small {
+  display: block;
+  color: var(--soft);
+}
+
+.box {
+  margin-bottom: 10px;
+  padding: 0 14px;
+  border-radius: 18px;
+  background: var(--card);
+  backdrop-filter: blur(8px);
+}
+.box summary {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 0;
+  cursor: pointer;
+  list-style: none;
+}
+.box summary::-webkit-details-marker {
+  display: none;
+}
+.box summary::after {
+  content: "▾";
+  margin-inline-start: auto;
+  color: var(--soft);
+}
+.box[open] summary::after {
+  transform: rotate(180deg);
+}
+.s-ico {
+  flex: none;
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  display: grid;
+  place-items: center;
+  font-size: 20px;
+  background: linear-gradient(135deg, var(--icon1), var(--icon2));
+}
+.s-text b {
+  display: block;
+}
+.s-text small {
+  color: var(--soft);
+}
+.box-body {
+  padding-bottom: 14px;
+}
+
+.empty {
+  margin: 4px 0;
+  font-size: 13px;
+  color: var(--soft);
+}
+.order, .card-row {
+  padding: 10px 0;
+  border-bottom: 1px dashed rgba(120, 130, 180, 0.3);
+  font-size: 14px;
+}
+.order-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+.order-lines {
+  margin: 2px 0;
+  font-size: 13px;
+  color: var(--soft);
+}
+.order small {
+  color: var(--soft);
+}
+.badge {
+  padding: 2px 10px;
+  border-radius: 999px;
+  font-size: 12px;
+  background: var(--icon2);
+  color: var(--ink);
+}
+.card-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.mini {
+  border: 0;
+  background: none;
+  font-size: 18px;
+  cursor: pointer;
+}
+
+.field {
+  width: 100%;
+  padding: 11px 12px;
+  border: 1px solid rgba(120, 130, 180, 0.35);
+  border-radius: 12px;
+  font-family: inherit;
+  font-size: 15px;
+  background: var(--tab);
+  color: var(--ink);
+}
+.form-row {
+  display: flex;
+  gap: 8px;
+  margin: 10px 0 6px;
+}
+.err {
+  min-height: 18px;
+  margin: 4px 0;
+  font-size: 12px;
+  color: #d6453d;
+}
+.wide {
+  width: 100%;
+  border: 0;
+  border-radius: 12px;
+  padding: 11px;
+  font-family: inherit;
+  font-weight: bold;
+  background: var(--accent);
+  color: white;
+  cursor: pointer;
+}
+.note {
+  margin: 8px 0 0;
+  font-size: 12px;
+  color: var(--soft);
+}
+
+.ref-link {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 6px 0 12px;
+}
+.ref-link code {
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  direction: ltr;
+  text-align: left;
+  padding: 10px;
+  border-radius: 12px;
+  font-size: 12px;
+  background: var(--tab);
+}
+.ref-link button {
+  border: 0;
+  border-radius: 12px;
+  padding: 10px 14px;
+  font-family: inherit;
+  background: var(--accent);
+  color: white;
+  cursor: pointer;
+}
+.stats {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+  text-align: center;
+}
+.stats div {
+  padding: 10px 4px;
+  border-radius: 14px;
+  background: var(--tab);
+}
+.stats b {
+  display: block;
+  font-size: 18px;
+}
+.stats small {
+  color: var(--soft);
+}
+
+.lbl {
+  margin: 14px 0 6px;
+  font-size: 13px;
+  color: var(--soft);
+}
+.box .choice {
+  background: var(--tab);
+  color: var(--ink);
+}
+.box .choice.selected {
+  background: var(--card);
+  border-color: var(--accent);
+}
+label.toggle {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 14px;
+  font-size: 14px;
+}

@@ -1,0 +1,641 @@
+// ===== ابزارهای کوچک =====
+const $ = id => document.getElementById(id);
+
+// دفترچه‌ی ذخیره‌سازی: خواندن و نوشتن امن توی localStorage
+const store = {
+  get(key, fallback) {
+    try {
+      const v = JSON.parse(localStorage.getItem(key));
+      return v ?? fallback;
+    } catch (e) {
+      return fallback;
+    }
+  },
+  set(key, value) {
+    try { localStorage.setItem(key, JSON.stringify(value)); } catch (e) {}
+  },
+};
+
+// متن کاربر رو قبل از گذاشتن توی innerHTML امن می‌کنه
+function esc(s) {
+  return String(s).replace(/[&<>"']/g, c =>
+    ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+}
+
+// رقم‌های فارسی و عربی را انگلیسی می‌کند
+function enDigits(s) {
+  return s
+    .replace(/[۰-۹]/g, d => "۰۱۲۳۴۵۶۷۸۹".indexOf(d))
+    .replace(/[٠-٩]/g, d => "٠١٢٣٤٥٦٧٨٩".indexOf(d));
+}
+
+// ===== تلگرام =====
+const tg = window.Telegram && window.Telegram.WebApp;
+const tgUser = tg && tg.initDataUnsafe && tg.initDataUnsafe.user;
+
+// بعد از ساخت مینی‌اپ با BotFather، این آدرس رو عوض کن
+const BOT_LINK = "https://t.me/YOUR_BOT/YOUR_APP";
+const refLink = BOT_LINK + "?startapp=ref_" + (tgUser ? tgUser.id : "demo");
+const referral = { people: 0, orders: 0, rewards: 0 };   // بعدا از سرور می‌آید
+
+// ===== تنظیمات =====
+const defaultSettings = {
+  name: "", theme: "mist", mascot: "🐳", deco: true,
+  lang: "fa", mode: "auto", currency: "USDT",
+};
+const settings = { ...defaultSettings, ...store.get("settings", {}) };
+if (settings.theme === "night") {            // تنظیمات قدیمی را به مدل جدید تبدیل کن
+  settings.theme = "mist";
+  settings.mode = "dark";
+}
+if (!settings.name && tgUser) settings.name = tgUser.first_name;
+
+// پیش‌نویس: تغییرات اینجا جمع می‌شوند تا کاربر «ثبت تغییرات» را بزند
+let draft = { ...settings };
+
+const themes = [
+  { id: "mist", color: "#9b6bff" },
+  { id: "pink", color: "#ff7fb0" },
+  { id: "mint", color: "#36b38f" },
+];
+const mascots = ["🐳", "🧸", "⭐", "🐱", "🦄"];
+
+// ===== ارزها =====
+// rate: قیمت هر واحد به تومان. این‌ها نرخ نمونه‌اند؛ بعدا از سرور/API می‌گیریم
+const currencies = [
+  { id: "USDT", rate: 100000, decimals: 2 },
+  { id: "TON",  rate: 300000, decimals: 3 },
+  { id: "TRX",  rate: 15000,  decimals: 1 },
+];
+
+function cryptoText(tomans, id) {
+  const c = currencies.find(x => x.id === id) || currencies[0];
+  return (tomans / c.rate).toFixed(c.decimals) + " " + c.id;
+}
+
+// ===== ترجمه‌ها =====
+const dict = {
+  fa: {
+    title: "بازار استارز و گیفت",
+    tagline: "همه‌چیز برای اکانت تلگرامت، یک‌جا",
+    hello: "سلام",
+    guest: "مهمان",
+    id_label: "آیدی تلگرام",
+    no_id: "خارج از تلگرام (حالت تست)",
+    nav_market: "مارکت", nav_profile: "پروفایل",
+    cat_stars: "استارز", cat_gift: "گیفت", cat_premium: "پریمیوم",
+    cat_vpn: "فیلترشکن", cat_number: "شماره مجازی",
+    hint_stars: "پکیج استارز مستقیم به اکانت گیرنده اضافه می‌شود.",
+    hint_gift: "گیفت مستقیم به چت گیرنده ارسال می‌شود.",
+    hint_premium: "اشتراک پریمیوم تلگرام برای اکانت دلخواه.",
+    hint_vpn: "اکانت فیلترشکن با تحویل سریع.",
+    hint_number: "شماره مجازی برای دریافت کد تایید.",
+    add: "افزودن", cart_empty: "سبد خالی است", items: "مورد", sum: "جمع",
+    clear: "خالی کردن سبد", next: "ادامه",
+    checkout: "تکمیل سفارش", recipient: "یوزرنیم تلگرام گیرنده",
+    total: "جمع کل", submit: "ثبت سفارش", close: "بستن",
+    pay_method: "روش پرداخت", pay_card: "کارت بانکی", pay_crypto: "ارز دیجیتال",
+    crypto_equiv: "معادل ارزی",
+    err_user: "یوزرنیم باید ۵ تا ۳۲ حرف انگلیسی، عدد یا _ باشد.",
+    cart_first: "اول چیزی به سبد اضافه کن.",
+    order_done: "سفارشت ثبت شد ✅",
+    currency: "تومان", sep: "، ",
+    history: "تاریخچه تراکنش‌ها", history_sub: "مشاهده‌ی سفارش‌های قبلی",
+    history_empty: "هنوز سفارشی ثبت نکرده‌ای.", status_pending: "در انتظار پرداخت",
+    cards: "مدیریت کارت‌ها", cards_sub: "افزودن و حذف کارت‌های ذخیره‌شده",
+    cards_empty: "هنوز کارتی ذخیره نشده.",
+    card_bank: "نام بانک", card_last4: "۴ رقم آخر", card_add: "افزودن کارت",
+    card_err: "نام بانک را بنویس و دقیقاً ۴ رقم آخر کارت را وارد کن.",
+    card_note: "برای امنیت فقط نام بانک و ۴ رقم آخر ذخیره می‌شود. شماره‌ی کامل کارت، CVV2 و رمز دوم هرگز نباید توی مینی‌اپ ذخیره شود. پرداخت واقعی روی صفحه‌ی امن درگاه بانکی انجام می‌شود.",
+    delete: "حذف",
+    crypto: "پرداخت ارزی", crypto_sub: "پرداخت با ارز دیجیتال",
+    crypto_pick: "ارز دلخواه برای پرداخت",
+    crypto_note: "نرخ‌ها نمونه هستند و بعداً از سرور گرفته می‌شوند. پرداخت ارزی روی صفحه‌ی امن درگاه یا کیف پول انجام می‌شود و هیچ اطلاعات کیف پولی داخل مینی‌اپ ذخیره نمی‌شود.",
+    invite: "معرفی به دوستان", invite_sub: "لینک اختصاصی خودت را بفرست",
+    copy: "کپی", copied: "کپی شد ✅", copy_fail: "کپی نشد",
+    people: "افراد", orders_count: "تراکنش‌ها", rewards: "جوایز",
+    appearance: "ظاهر و زبان", appearance_sub: "زبان، حالت روشن و تاریک، رنگ و ماسکوت",
+    language: "زبان", mode: "حالت نمایش",
+    mode_light: "روشن", mode_dark: "تاریک", mode_auto: "خودکار",
+    theme: "رنگ تم", mascot: "ماسکوت", your_name: "اسمت چیه؟", name_ph: "مثلا تمنا",
+    deco: "نمایش المان‌های بامزه‌ی پس‌زمینه",
+    theme_mist: "مه‌آلود", theme_pink: "صورتی", theme_mint: "نعنایی",
+    save: "ثبت تغییرات", saved: "تغییرات ثبت شد ✅", unsaved: "تغییرات هنوز ثبت نشده.",
+  },
+  en: {
+    title: "Stars & Gifts Market",
+    tagline: "Everything for your Telegram account, in one place",
+    hello: "Hi",
+    guest: "Guest",
+    id_label: "Telegram ID",
+    no_id: "Outside Telegram (test mode)",
+    nav_market: "Market", nav_profile: "Profile",
+    cat_stars: "Stars", cat_gift: "Gifts", cat_premium: "Premium",
+    cat_vpn: "VPN", cat_number: "Virtual numbers",
+    hint_stars: "Star packs are added straight to the recipient's account.",
+    hint_gift: "Gifts are sent directly to the recipient's chat.",
+    hint_premium: "Telegram Premium subscription for any account.",
+    hint_vpn: "VPN accounts with fast delivery.",
+    hint_number: "Virtual numbers for receiving verification codes.",
+    add: "Add", cart_empty: "Your cart is empty", items: "items", sum: "Total",
+    clear: "Clear cart", next: "Continue",
+    checkout: "Checkout", recipient: "Recipient's Telegram username",
+    total: "Total", submit: "Place order", close: "Close",
+    pay_method: "Payment method", pay_card: "Bank card", pay_crypto: "Crypto",
+    crypto_equiv: "Crypto equivalent",
+    err_user: "Username must be 5-32 English letters, digits or _.",
+    cart_first: "Add something to your cart first.",
+    order_done: "Order placed ✅",
+    currency: "Toman", sep: ", ",
+    history: "Transaction history", history_sub: "View your previous orders",
+    history_empty: "You haven't placed any orders yet.", status_pending: "Awaiting payment",
+    cards: "Manage cards", cards_sub: "Add and remove saved cards",
+    cards_empty: "No saved cards yet.",
+    card_bank: "Bank name", card_last4: "Last 4 digits", card_add: "Add card",
+    card_err: "Enter the bank name and exactly the last 4 digits of the card.",
+    card_note: "For safety only the bank name and last 4 digits are saved. Never store the full card number, CVV2 or PIN in a mini app. Real payments happen on the bank gateway's secure page.",
+    delete: "Delete",
+    crypto: "Crypto payment", crypto_sub: "Pay with digital currency",
+    crypto_pick: "Preferred payment currency",
+    crypto_note: "Rates are samples and will be fetched from a server later. Crypto payments happen on a secure gateway or wallet page, and no wallet information is stored in the mini app.",
+    invite: "Invite friends", invite_sub: "Share your personal link",
+    copy: "Copy", copied: "Copied ✅", copy_fail: "Copy failed",
+    people: "People", orders_count: "Orders", rewards: "Rewards",
+    appearance: "Appearance & language", appearance_sub: "Language, light and dark mode, color, mascot",
+    language: "Language", mode: "Display mode",
+    mode_light: "Light", mode_dark: "Dark", mode_auto: "Auto",
+    theme: "Color theme", mascot: "Mascot", your_name: "Your name", name_ph: "e.g. Tamana",
+    deco: "Show cute background decorations",
+    theme_mist: "Misty", theme_pink: "Pink", theme_mint: "Mint",
+    save: "Save changes", saved: "Changes saved ✅", unsaved: "You have unsaved changes.",
+  },
+};
+
+const t = key => dict[settings.lang][key] ?? key;
+const locale = () => (settings.lang === "fa" ? "fa-IR" : "en-GB");
+const num = n => Number(n).toLocaleString(settings.lang === "fa" ? "fa-IR" : "en-US");
+const formatPrice = n => num(n) + " " + t("currency");
+
+// ===== محصولات (نام و توضیح دو زبانه) =====
+const L = (fa, en) => ({ fa, en });
+const pick = obj => obj[settings.lang];
+
+const categories = [
+  { id: "stars",   emoji: "⭐" },
+  { id: "gift",    emoji: "🧸" },
+  { id: "premium", emoji: "💎" },
+  { id: "vpn",     emoji: "🐳" },
+  { id: "number",  emoji: "📱" },
+];
+
+const products = [
+  { id: "s50",  cat: "stars", ico: "⭐", name: L("۵۰ استارز", "50 Stars"),   desc: L("شروع سبک", "Starter"),         price: 95000 },
+  { id: "s100", cat: "stars", ico: "⭐", name: L("۱۰۰ استارز", "100 Stars"), desc: L("پرفروش", "Best seller"),       price: 185000 },
+  { id: "s250", cat: "stars", ico: "🌟", name: L("۲۵۰ استارز", "250 Stars"), desc: L("صرفه بیشتر", "Better value"),  price: 450000 },
+  { id: "s500", cat: "stars", ico: "💫", name: L("۵۰۰ استارز", "500 Stars"), desc: L("بیشترین صرفه", "Best value"),  price: 880000 },
+
+  { id: "g1", cat: "gift", ico: "🧸", name: L("گیفت خرس", "Bear gift"),     desc: L("۱۵ استارز", "15 Stars"), price: 150000 },
+  { id: "g2", cat: "gift", ico: "🌹", name: L("گیفت رز", "Rose gift"),      desc: L("۲۵ استارز", "25 Stars"), price: 245000 },
+  { id: "g3", cat: "gift", ico: "🎂", name: L("گیفت کیک", "Cake gift"),     desc: L("۵۰ استارز", "50 Stars"), price: 480000 },
+  { id: "g4", cat: "gift", ico: "🚀", name: L("گیفت موشک", "Rocket gift"),  desc: L("۵۰ استارز", "50 Stars"), price: 480000 },
+
+  { id: "p3",  cat: "premium", ico: "💎", name: L("پریمیوم ۳ ماهه", "Premium 3 months"),   desc: L("فعال‌سازی روی همان اکانت", "Activated on the same account"), price: 890000 },
+  { id: "p6",  cat: "premium", ico: "💎", name: L("پریمیوم ۶ ماهه", "Premium 6 months"),   desc: L("محبوب‌ترین", "Most popular"),  price: 1550000 },
+  { id: "p12", cat: "premium", ico: "👑", name: L("پریمیوم ۱۲ ماهه", "Premium 12 months"), desc: L("یک سال کامل", "A full year"), price: 2800000 },
+
+  { id: "v1", cat: "vpn", ico: "🐳", name: L("فیلترشکن ۱ ماهه", "VPN 1 month"),  desc: L("تک‌کاربره", "Single user"),   price: 120000 },
+  { id: "v3", cat: "vpn", ico: "🐳", name: L("فیلترشکن ۳ ماهه", "VPN 3 months"), desc: L("تک‌کاربره", "Single user"),   price: 320000 },
+  { id: "v6", cat: "vpn", ico: "🐋", name: L("فیلترشکن ۶ ماهه", "VPN 6 months"), desc: L("صرفه بیشتر", "Better value"), price: 600000 },
+
+  { id: "n1", cat: "number", ico: "📱", name: L("شماره مجازی آمریکا", "Virtual number: USA"),    desc: L("یک‌بار مصرف", "One-time"), price: 90000 },
+  { id: "n2", cat: "number", ico: "📱", name: L("شماره مجازی انگلیس", "Virtual number: UK"),     desc: L("یک‌بار مصرف", "One-time"), price: 85000 },
+  { id: "n3", cat: "number", ico: "📱", name: L("شماره مجازی روسیه", "Virtual number: Russia"), desc: L("یک‌بار مصرف", "One-time"), price: 70000 },
+];
+
+// ===== وضعیت برنامه =====
+const cart = {};                          // مثلا { s50: 2, g1: 1 }
+let currentCat = "stars";
+let currentView = "market";
+let payMethod = "card";                   // card یا crypto
+const orders = store.get("orders", []);
+const cards = store.get("cards", []);
+
+// ===== المان‌های صفحه =====
+const tabs = $("tabs");
+const hint = $("hint");
+const list = $("list");
+const cartInfo = $("cart-info");
+const checkout = $("checkout");
+const summary = $("summary");
+const usernameInput = $("username");
+const errorBox = $("error");
+const historyList = $("history-list");
+const cardsList = $("cards-list");
+const cardBank = $("card-bank");
+const cardLast4 = $("card-last4");
+const cardError = $("card-error");
+const nameField = $("name-field");
+const decoToggle = $("deco-toggle");
+
+// ===== ترجمه‌ی صفحه و ظاهر (با تنظیمات ثبت‌شده) =====
+function translatePage() {
+  document.documentElement.lang = settings.lang;
+  document.documentElement.dir = settings.lang === "fa" ? "rtl" : "ltr";
+  document.querySelectorAll("[data-i18n]").forEach(el => {
+    el.textContent = t(el.dataset.i18n);
+  });
+  document.querySelectorAll("[data-i18n-ph]").forEach(el => {
+    el.placeholder = t(el.dataset.i18nPh);
+  });
+}
+
+function applyMode() {
+  let mode = settings.mode;
+  if (mode === "auto") {
+    mode = window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+  }
+  document.documentElement.dataset.mode = mode;
+}
+
+function applyLook() {
+  document.documentElement.dataset.theme = settings.theme;
+  $("mascot").textContent = settings.mascot;
+  $("avatar").textContent = settings.mascot;
+  $("greeting").textContent = settings.name
+    ? `${t("hello")} ${settings.name} 👋`
+    : t("tagline");
+  $("profile-name").textContent = settings.name || t("guest");
+  $("profile-id").textContent = tgUser
+    ? `${t("id_label")}: ${tgUser.id}`
+    : t("no_id");
+  document.body.classList.toggle("no-deco", !settings.deco);
+}
+
+// ===== مارکت =====
+function renderTabs() {
+  tabs.innerHTML = categories.map(c =>
+    `<button class="tab ${c.id === currentCat ? "active" : ""}" data-cat="${c.id}">${c.emoji} ${t("cat_" + c.id)}</button>`
+  ).join("");
+}
+
+function render() {
+  hint.textContent = t("hint_" + currentCat);
+  list.innerHTML = "";
+  for (const p of products) {
+    if (p.cat !== currentCat) continue;
+    const qty = cart[p.id] || 0;
+    list.innerHTML += `
+      <div class="item">
+        <div class="ico">${p.ico}</div>
+        <div class="info">
+          <b>${pick(p.name)}</b>
+          <small>${pick(p.desc)}</small>
+          <div class="price">${formatPrice(p.price)}</div>
+        </div>
+        <button class="add" data-id="${p.id}">
+          ${t("add")}${qty ? " (" + num(qty) + ")" : ""}
+        </button>
+      </div>`;
+  }
+}
+
+function cartTotals() {
+  let count = 0;
+  let total = 0;
+  for (const id in cart) {
+    const p = products.find(x => x.id === id);
+    count += cart[id];
+    total += cart[id] * p.price;
+  }
+  return { count, total };
+}
+
+function updateBar() {
+  const { count, total } = cartTotals();
+  cartInfo.textContent = count
+    ? `${num(count)} ${t("items")} · ${t("sum")}: ${formatPrice(total)}`
+    : t("cart_empty");
+}
+
+// ===== سفارش =====
+function renderPayMethods() {
+  $("pay-methods").innerHTML = choiceHTML([
+    { id: "card",   label: "🏦 " + t("pay_card") },
+    { id: "crypto", label: "🪙 " + t("pay_crypto") },
+  ], payMethod, "pm");
+
+  const line = $("crypto-line");
+  if (payMethod === "crypto") {
+    line.classList.remove("hidden");
+    line.innerHTML = `
+      <span>${t("crypto_equiv")}</span>
+      <b dir="ltr">${cryptoText(cartTotals().total, settings.currency)}</b>`;
+  } else {
+    line.classList.add("hidden");
+  }
+}
+
+function openCheckout() {
+  const { count, total } = cartTotals();
+  if (count === 0) {
+    alert(t("cart_first"));
+    return;
+  }
+  let html = "";
+  for (const id in cart) {
+    const p = products.find(x => x.id === id);
+    html += `
+      <div class="row">
+        <span>${pick(p.name)} × ${num(cart[id])}</span>
+        <span>${formatPrice(p.price * cart[id])}</span>
+      </div>`;
+  }
+  html += `<div class="row total"><b>${t("total")}</b><b>${formatPrice(total)}</b></div>`;
+  summary.innerHTML = html;
+  errorBox.textContent = "";
+  payMethod = "card";
+  renderPayMethods();
+  checkout.classList.remove("hidden");
+}
+
+function closeCheckout() {
+  checkout.classList.add("hidden");
+}
+
+function submitOrder() {
+  const username = usernameInput.value.trim().replace("@", "");
+  if (!/^[A-Za-z][A-Za-z0-9_]{4,31}$/.test(username)) {
+    errorBox.textContent = t("err_user");
+    return;
+  }
+
+  const order = {
+    id: Date.now(),
+    date: new Date().toISOString(),
+    to: username,
+    total: cartTotals().total,
+    method: payMethod,
+    currency: payMethod === "crypto" ? settings.currency : "IRT",
+    items: Object.keys(cart).map(id => ({ id, qty: cart[id] })),
+  };
+  orders.unshift(order);                 // unshift: اضافه کردن به ابتدای لیست
+  store.set("orders", orders);
+  console.log("order:", order);
+
+  alert(t("order_done"));
+  for (const id in cart) delete cart[id];
+  usernameInput.value = "";
+  closeCheckout();
+  renderAll();
+}
+
+// ===== پروفایل: تاریخچه =====
+function renderHistory() {
+  if (orders.length === 0) {
+    historyList.innerHTML = `<p class="empty">${t("history_empty")}</p>`;
+    return;
+  }
+  historyList.innerHTML = orders.map(o => {
+    const lines = o.items.map(i => {
+      const p = products.find(x => x.id === i.id);
+      return `${p ? pick(p.name) : esc(i.id)} × ${num(i.qty)}`;
+    }).join(t("sep"));
+    const how = o.method === "crypto" ? "🪙 " + esc(o.currency) : "🏦";
+    const date = new Date(o.date).toLocaleString(locale(), { dateStyle: "medium", timeStyle: "short" });
+    return `
+      <div class="order">
+        <div class="order-top">
+          <b>${formatPrice(o.total)}</b>
+          <span class="badge">${t("status_pending")}</span>
+        </div>
+        <div class="order-lines">${lines}</div>
+        <small>@${esc(o.to)} · ${how} · ${date}</small>
+      </div>`;
+  }).join("");
+}
+
+// ===== پروفایل: کارت‌ها =====
+function renderCards() {
+  if (cards.length === 0) {
+    cardsList.innerHTML = `<p class="empty">${t("cards_empty")}</p>`;
+    return;
+  }
+  cardsList.innerHTML = cards.map((c, i) => `
+    <div class="card-row">
+      <span>💳 ${esc(c.bank)}</span>
+      <span dir="ltr">•••• ${esc(c.last4)}</span>
+      <button class="mini" data-del="${i}" aria-label="${t("delete")}">🗑️</button>
+    </div>`).join("");
+}
+
+// ===== پروفایل: نرخ ارزها =====
+function renderRates() {
+  $("rates-list").innerHTML = currencies.map(c =>
+    `<div class="rate"><bdi dir="ltr">1 ${c.id}</bdi> ≈ ${formatPrice(c.rate)}</div>`
+  ).join("");
+}
+
+// ===== پروفایل: معرفی دوستان =====
+function renderInvite() {
+  $("ref-link").textContent = refLink;
+  $("stat-people").textContent = num(referral.people);
+  $("stat-orders").textContent = num(referral.orders);
+  $("stat-rewards").textContent = num(referral.rewards);
+}
+
+// ===== پروفایل: انتخاب‌ها (از روی پیش‌نویس) =====
+function choiceHTML(options, current, attr) {
+  return options.map(o =>
+    `<button class="choice ${o.id === current ? "selected" : ""}" data-${attr}="${o.id}">${o.label}</button>`
+  ).join("");
+}
+
+function renderChoices() {
+  $("lang-choices").innerHTML = choiceHTML(
+    [{ id: "fa", label: "فارسی" }, { id: "en", label: "English" }],
+    draft.lang, "l");
+
+  $("mode-choices").innerHTML = choiceHTML([
+    { id: "light", label: "☀️ " + t("mode_light") },
+    { id: "dark",  label: "🌙 " + t("mode_dark") },
+    { id: "auto",  label: "🌓 " + t("mode_auto") },
+  ], draft.mode, "mo");
+
+  $("theme-choices").innerHTML = choiceHTML(
+    themes.map(th => ({
+      id: th.id,
+      label: `<span class="dot" style="background:${th.color}"></span>${t("theme_" + th.id)}`,
+    })),
+    draft.theme, "t");
+
+  $("mascot-choices").innerHTML = choiceHTML(
+    mascots.map(m => ({ id: m, label: m })),
+    draft.mascot, "m");
+
+  $("currency-choices").innerHTML = choiceHTML(
+    currencies.map(c => ({ id: c.id, label: c.id })),
+    draft.currency, "c");
+
+  decoToggle.checked = draft.deco;
+}
+
+// ===== ثبت تغییرات =====
+function isDirty() {
+  return JSON.stringify(draft) !== JSON.stringify(settings);
+}
+
+function updateSaveState() {
+  $("save-settings").disabled = !isDirty();
+  $("save-msg").textContent = isDirty() ? t("unsaved") : "";
+}
+
+function resetDraft() {
+  draft = { ...settings };
+  nameField.value = draft.name;
+  renderChoices();
+  updateSaveState();
+}
+
+// ===== صفحه‌ها =====
+function showView(view) {
+  currentView = view;
+  $("view-market").classList.toggle("hidden", view !== "market");
+  $("view-profile").classList.toggle("hidden", view !== "profile");
+  $("cart-bar").classList.toggle("hidden", view !== "market");
+  document.querySelectorAll("#bottom-nav button").forEach(b => {
+    b.classList.toggle("active", b.dataset.view === view);
+  });
+  if (view === "profile") resetDraft();      // تغییرات ثبت‌نشده دور ریخته می‌شود
+  window.scrollTo(0, 0);
+}
+
+// همه‌چیز را از نو می‌کشد؛ بعد از هر تغییر مهم صدایش می‌زنیم
+function renderAll() {
+  translatePage();
+  applyMode();
+  applyLook();
+  renderTabs();
+  render();
+  updateBar();
+  renderHistory();
+  renderCards();
+  renderRates();
+  renderInvite();
+  resetDraft();
+}
+
+// ===== رویدادها =====
+$("bottom-nav").addEventListener("click", function (e) {
+  const b = e.target.closest("[data-view]");
+  if (b) showView(b.dataset.view);
+});
+
+tabs.addEventListener("click", function (e) {
+  const b = e.target.closest("[data-cat]");
+  if (!b) return;
+  currentCat = b.dataset.cat;
+  renderTabs();
+  render();
+});
+
+list.addEventListener("click", function (e) {
+  const b = e.target.closest("[data-id]");
+  if (!b) return;
+  cart[b.dataset.id] = (cart[b.dataset.id] || 0) + 1;
+  render();
+  updateBar();
+});
+
+$("clear").addEventListener("click", function () {
+  for (const id in cart) delete cart[id];
+  render();
+  updateBar();
+});
+
+$("open-checkout").addEventListener("click", openCheckout);
+$("close").addEventListener("click", closeCheckout);
+$("pay").addEventListener("click", submitOrder);
+
+$("pay-methods").addEventListener("click", function (e) {
+  const b = e.target.closest("[data-pm]");
+  if (!b) return;
+  payMethod = b.dataset.pm;
+  renderPayMethods();
+});
+
+// انتخاب‌های پروفایل فقط پیش‌نویس را عوض می‌کنند
+$("view-profile").addEventListener("click", function (e) {
+  const b = e.target.closest("[data-l],[data-mo],[data-t],[data-m],[data-c]");
+  if (!b) return;
+  if (b.dataset.l)  draft.lang = b.dataset.l;
+  if (b.dataset.mo) draft.mode = b.dataset.mo;
+  if (b.dataset.t)  draft.theme = b.dataset.t;
+  if (b.dataset.m)  draft.mascot = b.dataset.m;
+  if (b.dataset.c)  draft.currency = b.dataset.c;
+  renderChoices();
+  updateSaveState();
+});
+
+nameField.addEventListener("input", function () {
+  draft.name = nameField.value.trim();
+  updateSaveState();
+});
+
+decoToggle.addEventListener("change", function () {
+  draft.deco = decoToggle.checked;
+  updateSaveState();
+});
+
+// دکمه‌ی «ثبت تغییرات»: پیش‌نویس را روی تنظیمات اصلی کپی و ذخیره می‌کند
+$("save-settings").addEventListener("click", function () {
+  Object.assign(settings, draft);
+  store.set("settings", settings);
+  renderAll();
+  $("save-msg").textContent = t("saved");
+  setTimeout(updateSaveState, 2000);
+});
+
+// کارت‌ها
+$("add-card").addEventListener("click", function () {
+  const bank = cardBank.value.trim();
+  const last4 = enDigits(cardLast4.value.trim());
+  if (!bank || !/^\d{4}$/.test(last4)) {
+    cardError.textContent = t("card_err");
+    return;
+  }
+  cards.push({ bank, last4 });
+  store.set("cards", cards);
+  cardBank.value = "";
+  cardLast4.value = "";
+  cardError.textContent = "";
+  renderCards();
+});
+
+cardsList.addEventListener("click", function (e) {
+  const b = e.target.closest("[data-del]");
+  if (!b) return;
+  cards.splice(Number(b.dataset.del), 1);   // splice: حذف از لیست
+  store.set("cards", cards);
+  renderCards();
+});
+
+// کپی لینک دعوت
+$("copy-ref").addEventListener("click", async function () {
+  try {
+    await navigator.clipboard.writeText(refLink);
+    this.textContent = t("copied");
+  } catch (e) {
+    this.textContent = t("copy_fail");
+  }
+  setTimeout(() => { this.textContent = t("copy"); }, 1500);
+});
+
+// اگه حالت «خودکار» باشه و تم سیستم عوض بشه
+window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change", applyMode);
+
+// ===== شروع =====
+if (tg) {
+  try { tg.ready(); tg.expand(); } catch (e) {}
+}
+renderAll();
+showView("market");
