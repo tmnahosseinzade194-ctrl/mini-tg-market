@@ -3,13 +3,12 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <!-- امنیت: فقط کدِ همین سایت و اسکریپت رسمی تلگرام اجازه‌ی اجرا دارد -->
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://telegram.org; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; connect-src 'self'">
+  <!-- امنیت: فقط کدِ همین سایت و اسکریپت رسمی تلگرام اجازه‌ی اجرا دارد (blob برای پیش‌نمایش رسید) -->
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://telegram.org; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; connect-src 'self'">
   <title>Stars Market</title>
-  <link rel="stylesheet" href="style.css?v=3">
-  <!-- defer: اول صفحه نمایش داده می‌شود، بعد اسکریپت‌ها اجرا می‌شوند -->
+  <link rel="stylesheet" href="style.css?v=4">
   <script defer src="https://telegram.org/js/telegram-web-app.js"></script>
-  <script defer src="script.js?v=3"></script>
+  <script defer src="script.js?v=4"></script>
 </head>
 <body>
   <div class="deco d1">⭐</div>
@@ -26,17 +25,28 @@
 
   <!-- صفحه‌ی مارکت -->
   <section id="view-market">
-    <!-- صفحه‌ی اول: کارت دسته‌ها -->
     <div id="home">
       <p id="home-hint" data-i18n="home_hint"></p>
       <div class="cats" id="cats"></div>
     </div>
 
-    <!-- صفحه‌ی هر دسته: لیست محصولات -->
     <div id="category" class="hidden">
       <button class="back" id="back" data-i18n="back"></button>
       <h2 id="cat-title"></h2>
       <p id="hint"></p>
+
+      <!-- تعداد دلخواه (فقط برای استارز) -->
+      <div class="custom-box hidden" id="custom-box">
+        <b data-i18n="custom_title"></b>
+        <div class="custom-row">
+          <input id="custom-amount" inputmode="numeric" maxlength="5" autocomplete="off" data-i18n-ph="custom_ph">
+          <button id="custom-add" data-i18n="add"></button>
+        </div>
+        <p id="custom-price"></p>
+        <p class="err" id="custom-error"></p>
+        <p class="note" id="custom-note"></p>
+      </div>
+
       <main id="list"></main>
     </div>
   </section>
@@ -95,9 +105,15 @@
         <span class="s-text"><b data-i18n="invite"></b><small data-i18n="invite_sub"></small></span>
       </summary>
       <div class="box-body">
+        <p class="lbl" data-i18n="ref_code"></p>
+        <div class="ref-link">
+          <code id="ref-code"></code>
+          <button data-copy="ref-code" data-i18n="copy"></button>
+        </div>
+        <p class="lbl" data-i18n="ref_link"></p>
         <div class="ref-link">
           <code id="ref-link"></code>
-          <button id="copy-ref" data-i18n="copy"></button>
+          <button data-copy="ref-link" data-i18n="copy"></button>
         </div>
         <div class="stats">
           <div><b id="stat-people"></b><small data-i18n="people"></small></div>
@@ -162,12 +178,47 @@
       <div class="choices" id="pay-methods"></div>
       <div class="row hidden" id="crypto-line"></div>
 
+      <!-- کارت‌به‌کارت -->
+      <div id="c2c-box">
+        <div class="shop-card">
+          <small data-i18n="c2c_to"></small>
+          <b id="shop-bank"></b>
+          <div class="card-num">
+            <code id="shop-number"></code>
+            <button data-copy="shop-number" data-digits data-i18n="copy"></button>
+          </div>
+          <small id="shop-holder"></small>
+        </div>
+        <div class="row"><span data-i18n="pay_amount"></span><b id="c2c-amount"></b></div>
+
+        <label for="receipt-file" data-i18n="receipt"></label>
+        <input type="file" id="receipt-file" accept="image/*">
+        <img id="receipt-preview" class="hidden" alt="">
+
+        <label for="tracking" data-i18n="tracking"></label>
+        <input id="tracking" inputmode="numeric" maxlength="24" autocomplete="off">
+        <p class="note" data-i18n="receipt_note"></p>
+      </div>
+
+      <label for="ref-input" data-i18n="ref_code_label"></label>
+      <input id="ref-input" maxlength="12" autocomplete="off" data-i18n-ph="ref_code_ph">
+
       <label for="username" data-i18n="recipient"></label>
       <input id="username" placeholder="@username" autocomplete="off">
       <p id="error"></p>
 
       <button id="pay" data-i18n="submit"></button>
       <button id="close" data-i18n="close"></button>
+    </div>
+  </div>
+
+  <!-- پنجره‌ی رضایت‌نامه -->
+  <div id="consent" class="hidden">
+    <div class="panel">
+      <h2 data-i18n="consent_title"></h2>
+      <p class="consent-text" data-i18n="consent_text"></p>
+      <button id="consent-accept" data-i18n="consent_accept"></button>
+      <button id="consent-later" data-i18n="consent_later"></button>
     </div>
   </div>
 </body>

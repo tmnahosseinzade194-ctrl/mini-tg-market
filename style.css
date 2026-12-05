@@ -763,3 +763,127 @@ body::before {
     animation: none;
   }
 }
+/* ---------- تعداد دلخواه استارز ---------- */
+.custom-box {
+  padding: 14px;
+  margin-bottom: 12px;
+  border-radius: 18px;
+  background: var(--card);
+}
+.custom-box b {
+  display: block;
+  margin-bottom: 8px;
+}
+.custom-row {
+  display: flex;
+  gap: 8px;
+}
+.custom-row input {
+  flex: 1;
+  min-width: 0;
+  padding: 11px 12px;
+  border: 1px solid rgba(120, 130, 180, 0.35);
+  border-radius: 12px;
+  font-family: inherit;
+  font-size: 15px;
+  background: var(--tab);
+  color: var(--ink);
+  direction: ltr;
+  text-align: left;
+}
+.custom-row button {
+  border: 0;
+  border-radius: 12px;
+  padding: 0 18px;
+  font-family: inherit;
+  font-weight: bold;
+  background: var(--accent);
+  color: white;
+  cursor: pointer;
+}
+#custom-price {
+  min-height: 20px;
+  margin: 8px 0 0;
+  font-size: 13px;
+  font-weight: bold;
+}
+
+/* ---------- کارت‌به‌کارت ---------- */
+.shop-card {
+  padding: 12px;
+  margin: 10px 0;
+  border-radius: 14px;
+  background: #eef1fb;
+}
+.shop-card b {
+  display: block;
+  margin: 2px 0;
+}
+.card-num {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 4px 0;
+}
+.card-num code {
+  flex: 1;
+  direction: ltr;
+  text-align: left;
+  font-size: 16px;
+  letter-spacing: 1px;
+}
+.card-num button {
+  border: 0;
+  border-radius: 10px;
+  padding: 8px 12px;
+  font-family: inherit;
+  background: var(--accent);
+  color: white;
+  cursor: pointer;
+}
+#receipt-preview {
+  display: block;
+  max-width: 100%;
+  max-height: 200px;
+  margin: 8px 0;
+  border-radius: 12px;
+}
+.panel .note {
+  color: #5a67a6;
+}
+
+/* ---------- رضایت‌نامه ---------- */
+#consent {
+  position: fixed;
+  inset: 0;
+  z-index: 12;
+  display: flex;
+  align-items: flex-end;
+  background: rgba(20, 30, 70, 0.5);
+}
+.consent-text {
+  font-size: 14px;
+  line-height: 1.9;
+}
+#consent-accept {
+  width: 100%;
+  margin-top: 14px;
+  border: 0;
+  border-radius: 14px;
+  padding: 13px;
+  font-family: inherit;
+  font-size: 15px;
+  font-weight: bold;
+  background: var(--accent);
+  color: white;
+  cursor: pointer;
+}
+#consent-later {
+  width: 100%;
+  margin-top: 8px;
+  border: 0;
+  background: none;
+  font-family: inherit;
+  color: #6b78b4;
+  cursor: pointer;
+}
